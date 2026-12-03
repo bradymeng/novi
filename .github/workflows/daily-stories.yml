@@ -1,10 +1,14 @@
-# Makes fresh Novi stories every morning and saves them to public/stories.json.
+# Makes fresh Novi stories and saves them to public/stories.json.
 # Saving the file updates the live app automatically.
+# Needs an ANTHROPIC_API_KEY repository secret.
+#
+# Paused for now: run it by hand from the Actions tab ("Run workflow").
+# To run it every morning, add back:
+#   schedule:
+#     - cron: '0 11 * * *' # 5 AM Chicago time in winter, 6 AM in summer
 name: Daily stories
 
 on:
-  schedule:
-    - cron: '0 11 * * *' # 5 AM Chicago time in winter, 6 AM in summer
   workflow_dispatch: # adds a "Run workflow" button in the Actions tab
 
 permissions:
