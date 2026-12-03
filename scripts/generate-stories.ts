@@ -18,7 +18,12 @@ import { z } from 'zod'
 import { categoryAccents, type Story } from '../src/data/stories'
 import { sources } from './sources'
 
-const MODEL = process.env.NOVI_MODEL || 'claude-opus-5-5'
+// Haiku is the low-cost model (a few cents a day). Set NOVI_MODEL=claude-opus-5-5 for the best writing.
+const MODEL = process.env.NOVI_MODEL || 'claude-haiku-5-5'
+// Server-side refusal fallbacks exist for Opus/Sonnet, not Haiku.
+const fallback: Pick<Anthropic.Beta.Messages.MessageCreateParamsNonStreaming, 'betas' | 'fallbacks'> = MODEL.startsWith('claude-haiku')
+  ? {}
+  : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }
 const STORIES_PER_TOPIC = 2
 const OUTPUT_FILE = new URL('../public/stories.json', import.meta.url)
 
@@ -68,8 +73,7 @@ async function pickHeadlines(topic: string, headlines: Headline[]): Promise<Head
   const response = await client.beta.messages.parse({
     model: MODEL,
     max_tokens: 2000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
+    ...fallback,
     output_config: { effort: 'low', format: zodOutputFormat(PickSchema) },
     system: EDITOR_GUIDE,
     messages: [{
@@ -110,8 +114,7 @@ async function writeCard(topic: string, headline: Headline, index: number): Prom
   const response = await client.beta.messages.parse({
     model: MODEL,
     max_tokens: 4000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
+    ...fallback,
     output_config: { effort: 'low', format: zodOutputFormat(CardSchema) },
     system: `${EDITOR_GUIDE}
 
