@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import editorialImage from './assets/novi-editorial.webp'
 import iphoneLockscreen from './assets/iphone-lockscreen.webp'
 import topicImage from './assets/novi-topics.webp'
-import { allCategories, stories, type Story } from './data/stories'
+import { allCategories, type Story } from './data/stories'
 import { usePersistentState } from './usePersistentState'
+import { useStories } from './useStories'
 
 type IconName = 'arrow' | 'bell' | 'bookmark' | 'check' | 'chevron' | 'clock' | 'help' | 'home' | 'logout' | 'search' | 'settings' | 'spark' | 'user'
 
@@ -41,27 +42,40 @@ function Icon({ name, size = 20, filled = false }: { name: IconName; size?: numb
   )
 }
 
-function StoryImage({ index, tall = false }: { index: number; tall?: boolean }) {
-  const isOriginal = index < 3
-  const panel = isOriginal ? index : index - 3
+// Each topic has its own illustration: a panel cut from one of two images.
+const topicArt: Record<string, { image: string; panel: number; panels: number }> = {
+  Sports: { image: editorialImage, panel: 0, panels: 3 },
+  Technology: { image: editorialImage, panel: 1, panels: 3 },
+  Food: { image: editorialImage, panel: 2, panels: 3 },
+  Business: { image: topicImage, panel: 0, panels: 5 },
+  Culture: { image: topicImage, panel: 1, panels: 5 },
+  Science: { image: topicImage, panel: 2, panels: 5 },
+  Travel: { image: topicImage, panel: 3, panels: 5 },
+  World: { image: topicImage, panel: 4, panels: 5 },
+}
+
+function StoryImage({ category, tall = false }: { category: string; tall?: boolean }) {
+  const art = topicArt[category] ?? topicArt.World
   return (
     <div className={`story-image ${tall ? 'h-[270px]' : 'h-[178px]'}`}>
       <img
-        src={isOriginal ? editorialImage : topicImage}
+        src={art.image}
         alt=""
-        className={`absolute top-0 h-full max-w-none object-cover ${isOriginal ? 'w-[300%]' : 'w-[500%]'}`}
-        style={{ left: `${panel * -100}%` }}
+        className="absolute top-0 h-full max-w-none object-cover"
+        style={{ width: `${art.panels * 100}%`, left: `${art.panel * -100}%` }}
       />
     </div>
   )
 }
 
 function Home({
+  stories,
   onStory,
   onCustomize,
   topics,
 }: {
-  onStory: (id: number) => void
+  stories: Story[]
+  onStory: (story: Story) => void
   onCustomize: () => void
   topics: string[]
 }) {
@@ -82,9 +96,9 @@ function Home({
               key={story.id}
               className="story-card overflow-hidden rounded-[26px] border border-[#d9eafb] bg-white"
             >
-              <button className="block w-full text-left" onClick={() => onStory(story.id)}>
+              <button className="block w-full text-left" onClick={() => onStory(story)}>
                 <div className="relative">
-                  <StoryImage index={story.id} />
+                  <StoryImage category={story.category} />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
                   <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[.11em] backdrop-blur">
                     {story.category}
@@ -112,19 +126,25 @@ function Home({
   )
 }
 
-function Detail({ id, onBack, saved, toggleSaved }: { id: number; onBack: () => void; saved: number[]; toggleSaved: (id: number) => void }) {
-  const story = stories.find((item) => item.id === id)!
+function Detail({ story, related, onStory, onBack, isSaved, toggleSaved }: {
+  story: Story
+  related: Story[]
+  onStory: (story: Story) => void
+  onBack: () => void
+  isSaved: boolean
+  toggleSaved: (story: Story) => void
+}) {
   return (
     <main className="pb-12">
       <div className="safe-top absolute left-0 right-0 top-0 z-10">
         <div className="flex items-center justify-between p-5">
           <button onClick={onBack} className="glass-button" aria-label="Back"><Icon name="arrow" /></button>
-          <button onClick={() => toggleSaved(id)} className={`glass-button ${saved.includes(id) ? '!bg-[#20231f] !text-white' : ''}`} aria-label={saved.includes(id) ? 'Remove from saved' : 'Save'}>
-            <Icon name="bookmark" filled={saved.includes(id)} />
+          <button onClick={() => toggleSaved(story)} className={`glass-button ${isSaved ? '!bg-[#20231f] !text-white' : ''}`} aria-label={isSaved ? 'Remove from saved' : 'Save'}>
+            <Icon name="bookmark" filled={isSaved} />
           </button>
         </div>
       </div>
-      <StoryImage index={id} tall />
+      <StoryImage category={story.category} tall />
       <article className="safe-bottom relative -mt-7 rounded-t-[30px] bg-white px-5 pt-7">
         <div className="flex items-center gap-3">
           <span className="rounded-full px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[.1em]" style={{ background: story.accent }}>{story.category}</span>
@@ -142,22 +162,31 @@ function Detail({ id, onBack, saved, toggleSaved }: { id: number; onBack: () => 
               : <span key={sentence.text}>{sentence.text} </span>
           ))}
         </p>
+        {story.source && (
+          <a href={story.source.url} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#4f8dbb]">
+            Read the full story on {story.source.name} <Icon name="chevron" size={14} />
+          </a>
+        )}
 
         <div className="mt-8 rounded-[24px] bg-[#dceeff] p-5">
           <p className="eyebrow">Bring it up</p>
           <p className="mt-3 text-[22px] leading-[1.2]">“{story.quote}”</p>
         </div>
 
-        <h2 className="mt-9 text-2xl tracking-[-.025em]">Keep exploring</h2>
-        <div className="mt-3 divide-y divide-black/10 border-y border-black/10">
-          {['The context behind today’s biggest shift', 'Three thoughtful takes you may have missed', 'What experts are watching next'].map((headline, index) => (
-            <button key={headline} className="flex w-full items-center gap-4 py-4 text-left">
-              <span className="text-xs font-bold text-[#8a887f]">0{index + 1}</span>
-              <span className="flex-1 text-[15px] font-bold leading-5">{headline}</span>
-              <Icon name="chevron" size={17} />
-            </button>
-          ))}
-        </div>
+        {related.length > 0 && (
+          <>
+            <h2 className="mt-9 text-2xl tracking-[-.025em]">Keep exploring</h2>
+            <div className="mt-3 divide-y divide-black/10 border-y border-black/10">
+              {related.map((item, index) => (
+                <button key={item.id} onClick={() => onStory(item)} className="flex w-full items-center gap-4 py-4 text-left">
+                  <span className="text-xs font-bold text-[#8a887f]">0{index + 1}</span>
+                  <span className="flex-1 text-[15px] font-bold leading-5">“{item.quote}”</span>
+                  <Icon name="chevron" size={17} />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </article>
     </main>
   )
@@ -198,7 +227,7 @@ function TopicSheet({ selected, setSelected, close }: { selected: string[]; setS
   )
 }
 
-function SearchPage({ onStory }: { onStory: (id: number) => void }) {
+function SearchPage({ stories, onStory }: { stories: Story[]; onStory: (story: Story) => void }) {
   const [query, setQuery] = useState('')
   const normalizedQuery = query.trim().toLowerCase()
   const results = stories.filter((story) =>
@@ -238,7 +267,7 @@ function SearchPage({ onStory }: { onStory: (id: number) => void }) {
           {results.map((story) => (
             <button
               key={story.id}
-              onClick={() => onStory(story.id)}
+              onClick={() => onStory(story)}
               className="flex w-full items-center gap-4 rounded-2xl border border-[#d9eafb] bg-white p-4 text-left"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#dceeff] text-xs font-extrabold">
@@ -260,8 +289,7 @@ function SearchPage({ onStory }: { onStory: (id: number) => void }) {
   )
 }
 
-function SavedPage({ saved, onStory }: { saved: number[]; onStory: (id: number) => void }) {
-  const savedStories = saved.map((id) => stories.find((story) => story.id === id)).filter((story): story is Story => Boolean(story))
+function SavedPage({ savedStories, onStory }: { savedStories: Story[]; onStory: (story: Story) => void }) {
   return (
     <main className="safe-top min-h-screen px-5 pb-28">
       <div className="flex items-end justify-between pt-6">
@@ -273,7 +301,7 @@ function SavedPage({ saved, onStory }: { saved: number[]; onStory: (id: number) 
           {savedStories.map((story) => (
             <button
               key={story.id}
-              onClick={() => onStory(story.id)}
+              onClick={() => onStory(story)}
               className="flex min-h-16 w-full items-center gap-4 rounded-2xl border border-[#d9eafb] bg-[#f8fbff] px-4 py-3.5 text-left"
             >
               <span className="flex-1 text-[14px] font-bold leading-5">“{story.quote}”</span>
@@ -373,9 +401,9 @@ function ProfilePage({ topics, onEditTopics, onWidget }: { topics: string[]; onE
   )
 }
 
-function LockScreenPreview({ onBack }: { onBack: () => void }) {
-  const [storyIndex, setStoryIndex] = useState(1)
-  const story = stories[storyIndex]
+function LockScreenPreview({ stories, onBack }: { stories: Story[]; onBack: () => void }) {
+  const [storyIndex, setStoryIndex] = useState(0)
+  const story = stories[storyIndex % stories.length]
   const showAnother = () => {
     setStoryIndex((current) => {
       if (stories.length === 1) return current
@@ -410,7 +438,7 @@ function LockScreenPreview({ onBack }: { onBack: () => void }) {
           className="relative block h-[250px] w-full overflow-hidden rounded-[24px] border border-white/25 text-left shadow-[0_18px_50px_rgba(7,20,31,.35)]"
           aria-label="Show another conversation starter"
         >
-          <StoryImage index={story.id} tall />
+          <StoryImage category={story.category} tall />
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/10" />
           <div className="absolute inset-x-0 bottom-0 p-4">
             <span className="text-[9px] font-extrabold uppercase tracking-[.13em] text-white/75">{story.category}</span>
@@ -447,15 +475,19 @@ function BottomNav({ active, onChange, savedCount }: { active: Tab; onChange: (t
 }
 
 /** Which full-screen page is open on top of the tabs. Kept in browser history so swipe-back / the back button works. */
-type Overlay = { story: number } | { widget: true } | null
+type Overlay = { story: Story } | { widget: true } | null
 
 export default function App() {
+  const stories = useStories()
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [activeTab, setActiveTab] = usePersistentState<Tab>('tab', 'home')
   const [topicsOpen, setTopicsOpen] = useState(false)
   const [topics, setTopics] = usePersistentState('topics', ['Sports', 'Technology', 'Food'])
-  const [saved, setSaved] = usePersistentState<number[]>('saved', [])
-  const toggleSaved = (id: number) => setSaved((items) => items.includes(id) ? items.filter((item) => item !== id) : [...items, id])
+  // Saved stories are kept whole, so they stay readable after they leave the daily feed.
+  const [saved, setSaved] = usePersistentState<Story[]>('savedStories', [])
+  const isSaved = (story: Story) => saved.some((item) => item.id === story.id)
+  const toggleSaved = (story: Story) =>
+    setSaved((items) => (items.some((item) => item.id === story.id) ? items.filter((item) => item.id !== story.id) : [story, ...items]))
 
   useEffect(() => {
     const onPop = (event: PopStateEvent) => setOverlay((event.state as Overlay) ?? null)
@@ -467,6 +499,7 @@ export default function App() {
     window.history.pushState(next, '')
     setOverlay(next)
   }
+  const openStory = (story: Story) => open({ story })
   const close = () => window.history.back()
 
   // Start each new page at the top, like a native app.
@@ -474,18 +507,28 @@ export default function App() {
     window.scrollTo(0, 0)
   }, [overlay, activeTab])
 
+  const related = (story: Story) => stories.filter((item) => item.category === story.category && item.id !== story.id).slice(0, 3)
+
   return (
     <div className="min-h-screen bg-[#eaf4ff] sm:py-8">
       <div className="relative mx-auto min-h-screen max-w-[450px] overflow-hidden bg-white shadow-[0_20px_70px_rgba(26,30,24,.12)] sm:min-h-[900px] sm:rounded-[40px]">
         {overlay && 'widget' in overlay ? (
-          <LockScreenPreview onBack={close} />
+          <LockScreenPreview stories={stories} onBack={close} />
         ) : overlay && 'story' in overlay ? (
-          <Detail id={overlay.story} onBack={close} saved={saved} toggleSaved={toggleSaved} />
+          <Detail
+            key={overlay.story.id}
+            story={overlay.story}
+            related={related(overlay.story)}
+            onStory={openStory}
+            onBack={close}
+            isSaved={isSaved(overlay.story)}
+            toggleSaved={toggleSaved}
+          />
         ) : (
           <>
-            {activeTab === 'home' && <Home onStory={(story) => open({ story })} onCustomize={() => setTopicsOpen(true)} topics={topics} />}
-            {activeTab === 'search' && <SearchPage onStory={(story) => open({ story })} />}
-            {activeTab === 'saved' && <SavedPage saved={saved} onStory={(story) => open({ story })} />}
+            {activeTab === 'home' && <Home stories={stories} onStory={openStory} onCustomize={() => setTopicsOpen(true)} topics={topics} />}
+            {activeTab === 'search' && <SearchPage stories={stories} onStory={openStory} />}
+            {activeTab === 'saved' && <SavedPage savedStories={saved} onStory={openStory} />}
             {activeTab === 'profile' && <ProfilePage topics={topics} onEditTopics={() => setTopicsOpen(true)} onWidget={() => open({ widget: true })} />}
             <BottomNav active={activeTab} onChange={setActiveTab} savedCount={saved.length} />
           </>

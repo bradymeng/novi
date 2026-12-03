@@ -1,8 +1,9 @@
-// The stories shown in the app. For now they are written by hand (copied from the
-// Figma Make prototype). Milestone 2 replaces this file with fresh stories every day.
+// The app loads fresh stories from public/stories.json (made each morning by
+// scripts/generate-stories.ts). The hand-written stories below, copied from the
+// Figma Make prototype, are only shown if that file can't be loaded.
 
 export type Story = {
-  id: number
+  id: string
   category: string
   accent: string
   title: string
@@ -15,13 +16,29 @@ export type Story = {
   brief: string
   /** "The quick version": bold sentences are the key facts */
   quick: { text: string; bold?: boolean }[]
+  /** Where the story came from, linked from the story page */
+  source?: { name: string; url: string }
+  /** The day the story was made, YYYY-MM-DD */
+  date?: string
+}
+
+/** Soft pastel tag color for each topic */
+export const categoryAccents: Record<string, string> = {
+  Sports: '#dce7ff',
+  Technology: '#dfead3',
+  Food: '#ffd9c9',
+  Business: '#dceeff',
+  Culture: '#f3ddff',
+  Science: '#d9f2ec',
+  Travel: '#dceeff',
+  World: '#e6e8ee',
 }
 
 export const allCategories = ['Sports', 'Technology', 'Food', 'Business', 'Culture', 'Science', 'Travel', 'World']
 
-export const stories: Story[] = [
+export const fallbackStories: Story[] = [
   {
-    id: 0,
+    id: 'sample-0',
     category: 'Sports',
     accent: '#dce7ff',
     title: 'A rivalry rematch delivered until the final second',
@@ -38,7 +55,7 @@ export const stories: Story[] = [
     ],
   },
   {
-    id: 1,
+    id: 'sample-1',
     category: 'Technology',
     accent: '#dfead3',
     title: 'A tiny AI device wants to replace your screen time',
@@ -55,7 +72,7 @@ export const stories: Story[] = [
     ],
   },
   {
-    id: 2,
+    id: 'sample-2',
     category: 'Food',
     accent: '#ffd9c9',
     title: 'Why spring pasta is suddenly everywhere',
@@ -72,7 +89,7 @@ export const stories: Story[] = [
     ],
   },
   {
-    id: 3,
+    id: 'sample-3',
     category: 'Business',
     accent: '#dceeff',
     title: 'The four-day workweek is gaining serious momentum',
@@ -89,7 +106,7 @@ export const stories: Story[] = [
     ],
   },
   {
-    id: 4,
+    id: 'sample-4',
     category: 'Culture',
     accent: '#f3ddff',
     title: 'The museum show turning visitors into the artists',
@@ -106,7 +123,7 @@ export const stories: Story[] = [
     ],
   },
   {
-    id: 5,
+    id: 'sample-5',
     category: 'Science',
     accent: '#d9f2ec',
     title: 'Scientists found a promising way to revive tired soil',
@@ -123,7 +140,7 @@ export const stories: Story[] = [
     ],
   },
   {
-    id: 6,
+    id: 'sample-6',
     category: 'Travel',
     accent: '#dceeff',
     title: 'Travelers are trading famous capitals for quieter coasts',
@@ -140,7 +157,7 @@ export const stories: Story[] = [
     ],
   },
   {
-    id: 7,
+    id: 'sample-7',
     category: 'World',
     accent: '#e6e8ee',
     title: 'Global leaders agreed on a new clean-energy target',
